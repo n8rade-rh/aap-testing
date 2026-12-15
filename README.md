@@ -13,13 +13,9 @@ ansible-playbook setup.yml -e \
    my_password=redhat"
 ```
 
-Replace `my_host` with your AAP gateway/Controller hostname. Controller and EDA projects sync from `my_scm_url` (defaults to this repo). Override it if you fork:
+Replace the variables with your AAP gateway hostname and credentials. Controller and EDA projects sync from `my_scm_url` (defaults to this repo). Override it if you fork.
 
-```bash
--e my_scm_url=https://github.com/<you>/aap-testing.git
-```
-
-You will be prompted for `registry.redhat.io` credentials unless you pass them as extra vars (see below).
+You will be prompted for `registry.redhat.io` credentials.
 
 ## Prerequisites
 
@@ -27,10 +23,10 @@ Install these collections and match (or confirm compatibility with) your AAP com
 
 | Collection | Hub link |
 | --- | --- |
-| `ansible.platform` | [Automation Hub](https://console.redhat.com/ansible/automation-hub/collections/published/ansible/platform/details) |
-| `ansible.controller` | [Automation Hub](https://console.redhat.com/ansible/automation-hub/collections/published/ansible/controller/details) |
-| `ansible.hub` | [Automation Hub](https://console.redhat.com/ansible/automation-hub/collections/published/ansible/hub/details) |
-| `ansible.eda` | [Automation Hub](https://console.redhat.com/ansible/automation-hub/collections/published/ansible/eda/details) |
+| `ansible.platform` | [Red Hat Online Automation Hub](https://console.redhat.com/ansible/automation-hub/collections/published/ansible/platform/details) |
+| `ansible.controller` | [Red Hat Online Automation Hub](https://console.redhat.com/ansible/automation-hub/collections/published/ansible/controller/details) |
+| `ansible.hub` | [Red Hat Online Automation Hub](https://console.redhat.com/ansible/automation-hub/collections/published/ansible/hub/details) |
+| `ansible.eda` | [Red Hat Online Automation Hub](https://console.redhat.com/ansible/automation-hub/collections/published/ansible/eda/details) |
 
 `collections/requirements.yml` is an example Galaxy/Hub requirements file for project-sourced collection installs; it does **not** replace the platform collections above.
 
@@ -44,7 +40,6 @@ Install these collections and match (or confirm compatibility with) your AAP com
 | `my_token` | one auth method | — | AAP API token; if omitted, one is created for EDA |
 | `my_org` | no | `Default` | Organization **name** (not numeric ID) |
 | `my_validate_certs` | no | `false` | TLS certificate validation |
-| `rhregistry_username` / `rhregistry_password` | no | prompted | Credentials for `registry.redhat.io` (EE/DE pulls) |
 
 ## What `setup.yml` creates
 
@@ -57,16 +52,14 @@ Install these collections and match (or confirm compatibility with) your AAP com
 
 **Automation Hub**
 
-- Community remote requirements (`community.general`) and a non-blocking sync
+- Community remote requirements (`community.general`)
 - Remote registry for `registry.redhat.io` and a mirrored EE (`local-ee-minimal-rhel9`)
 
 **Event-Driven Ansible**
 
 - Controller token for launching jobs
 - Project `Testing Repo`, container registry credential, decision environment `Basic DE`
-- Rulebook activation `Test Rulebook Activation` → `rulebooks/test-rulebook.yml`
-
-That activation launches the stock **Demo Job Template** (shipped with Controller), not `Test Template`. Keep Demo Job Template present, or change the rulebook / activation to match a template you own.
+- Rulebook activation `Test Rulebook Activation` → `test-rulebook.yml`
 
 ## Other playbooks
 
@@ -87,7 +80,7 @@ That activation launches the stock **Demo Job Template** (shipped with Controlle
 
 ## Inventory samples (`inventory/`)
 
-Examples for project-sourced inventories: INI, YAML, JSON + script, host_vars, and a ServiceNow inventory plugin stub. See [`inventory/README.md`](inventory/README.md).
+Examples for project-sourced inventories: INI, YAML, script, host_vars, and a ServiceNow inventory plugin stub. See [`inventory/README.md`](inventory/README.md).
 
 ## Notes
 
