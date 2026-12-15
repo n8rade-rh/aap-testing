@@ -223,13 +223,6 @@
       when:
         - my_token | default('') | length == 0
 
-    - name: EDA - Set the Controller Token
-      ansible.eda.controller_token:
-        name: "Testing Token"
-        token: "{{ my_token }}"
-        description: "Token for EDA to run playbooks"
-      no_log: true
-
     - name: EDA - Create and sync the project (can take a little bit)
       ansible.eda.project:
         name: "Testing Repo"
@@ -237,6 +230,16 @@
         url: "{{ my_scm_url }}"
         sync: true
         wait: true
+
+    - name: EDA - Setup RHAAP credentials for Rulebooks
+      ansible.eda.credential:
+        name: "AAP Creds for Rulebooks"
+        organization_name: "{{ my_org }}"
+        credential_type_name: "Red Hat Ansible Automation Platform"
+        inputs:
+          host: "{{ my_host }}/api/controller/"
+          oauth_token: "{{ my_token }}"
+      no_log: true
 
     - name: EDA - Setup registry credentials
       ansible.eda.credential:
@@ -264,4 +267,6 @@
         restart_on_project_update: true
         decision_environment_name: "Basic DE"
         project_name: "Testing Repo"
-        rulebook_name: "rulebooks/test-rulebook.yml"
+        rulebook_name: "test-rulebook.yml"
+        eda_credentials:
+          - "AAP Creds for Rulebooks"
