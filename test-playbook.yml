@@ -48,13 +48,11 @@
 
     - name: Retrieve environment output.
       ansible.builtin.shell: env
-      register: environment
-      delegate_to: localhost
+      register: env_shell
 
     - name: Print environment var
       ansible.builtin.debug:
-        var: environment.stdout
-      delegate_to: localhost
+        var: env_shell.stdout
 
     # - name: Set fact
     #   ansible.builtin.set_fact:
