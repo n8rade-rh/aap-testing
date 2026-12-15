@@ -1,0 +1,28 @@
+- hosts: local
+  become: true
+  tasks:
+
+    - name: Apply only updates flagged as security related
+      ansible.builtin.yum:
+        name: '*'
+        security: "{{ security_only | default(true) }}"
+        update_cache: true
+        state: latest
+#    - name: check for and install updates
+#      yum:
+#        name: '*'
+#        state: latest
+
+    # - name: print vars
+    #   debug:
+    #     var: awx_user_email
+#    - name: reboot server
+#      shell: "sleep 5 && reboot"
+#      async: 1
+#      poll: 0
+#    - name: wait for reboot to finish
+#      wait_for_connection:
+#        connect_timeout: 20
+#        sleep: 5
+#        delay: 5
+#        timeout: 600

@@ -1,0 +1,19 @@
+---
+# An example requirements file showing some of the options available.
+
+collections:
+  - name: community.general
+#  - name: containers.podman
+
+# Showing different possibilities with versioning.
+
+#  - name: ansible.controller
+#    version: 4.8.15
+#  - name: community.vmware
+#    version: '>=3.1.0'
+
+# It's even possible to pull directly from a git repo.
+
+#  - name: https://github.com/ansible-collections/azure.git
+#    type: git
+#    version: v1.1.0

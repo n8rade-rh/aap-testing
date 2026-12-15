@@ -1,0 +1,62 @@
+- name: Play to copy from host into container
+  hosts: local
+  tasks:
+
+    - name: Bring in /etc/hosts from host in local
+      ansible.builtin.fetch:
+        src: /etc/hosts
+        dest: /tmp/fetched-hosts
+        flat: true
+      register: fetch_result
+
+    - name: Print last result
+      ansible.builtin.debug:
+        var: fetch_result
+
+# - name: Windoze testing playbook
+#   hosts: windoze
+#   tasks:
+
+    # - name: Copy fetched-hosts
+    #   ansible.windows.win_copy:
+    #     src: '/tmp/fetched-hosts'
+    #     dest: 'C:\Users\ansible'
+    #     force: false
+
+    # - name: Copy installer
+    #   ansible.windows.win_copy:
+    #     src: '/etc/hosts'
+    #     dest: 'C:\Users\ansible'
+    #     force: false
+
+    # - name: Test file additon
+    #   ansible.windows.win_file:
+    #     path: 'C:/Users/ansible/file1.txt'
+    #     state: touch
+    
+    # - name: Reboot Windows
+    #   ansible.windows.win_reboot:
+    #     post_reboot_delay: 120
+
+    # - name: Test file removal
+    #   ansible.windows.win_file:
+    #     path: 'C:/Users/ansible/file1.txt'
+    #     state: absent
+
+    # - name: Copy installer
+    #   ansible.windows.win_copy:
+    #     src: 'files/virtio-win-gt-x64.msi'
+    #     dest: 'C:\Users\ansible'
+    #     force: false
+
+
+#    - name: Install Package
+#      win_package:
+#       path: C:\Temp\virtio-win-gt-x64.msi
+#       state: present
+#       validate_certs: false
+#      register: install_status
+
+#    - name: Package Install status
+#      debug:
+#        var: install_status

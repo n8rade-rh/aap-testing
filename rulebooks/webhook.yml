@@ -1,0 +1,17 @@
+---
+- name: Capture events from webhook
+  hosts: localhost
+
+  sources:
+    - name: Listen
+      ansible.eda.webhook:
+        host: 0.0.0.0
+        port: 5050
+
+  rules:
+    - name: Run Demo Job Template
+      condition: true
+      actions:
+        - run_job_template:
+            name: "Demo Job Template"
+            organization: "Default"

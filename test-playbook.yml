@@ -1,0 +1,75 @@
+---
+- name: Test playbook from remote host
+  hosts: local
+  tasks:
+
+    # - name: Log into private container registry
+    #   containers.podman.podman_login:
+    #     authfile: /root/.config/containers/auth.json
+
+    # - name: Print fact
+    #   ansible.builtin.debug:
+    #     msg: '{{ lookup("env", "ANSIBLE_NET_SSH_KEYFILE") }}'
+
+    # - name: Test task
+    #   ansible.builtin.shell: 'cat {{ lookup("env", "ANSIBLE_NET_SSH_KEYFILE") }}'
+
+    # - name: Skip this task
+    #   ansible.builtin.shell: echo "This is the task to skip"
+    #   tags: skip
+
+    # - name: DO NOT skip this task
+    #   ansible.builtin.shell: echo "This is the task we don't skip"
+    #   tags: pass
+
+    # - name: pause this task
+    #   ansible.builtin.pause:
+    #     minutes: 20
+
+    # - name: Gather available security updates
+    #   ansible.builtin.yum:
+    #     list: updates
+    #     update_cache: true
+    #     security: true
+    #     bugfix: false
+    #   register: result
+
+    # - name: Show result
+    #   ansible.builtin.debug:
+    #     msg: "{{ result }}"
+
+    # - name: Print fact
+    #   ansible.builtin.debug:
+    #     msg: '{{ lookup("env", "TEST_USER") }}'
+
+    # - name: Set default value to undef(), if the variable is not defined
+    #   ansible.builtin.debug:
+    #     msg: "{{ lookup('ansible.builtin.env', 'MYVAR', default=undef()) }}"
+
+    - name: Retrieve environment output.
+      ansible.builtin.shell: env
+      register: environment
+      delegate_to: localhost
+
+    - name: Print environment var
+      ansible.builtin.debug:
+        var: environment.stdout
+      delegate_to: localhost
+
+    # - name: Set fact
+    #   ansible.builtin.set_fact:
+    #     cool_fact: "Hello World"
+    #   tags:
+    #     - test1
+    #     - test2
+
+    # - name: print cool_fact from hostvar
+    #   ansible.builtin.debug:
+    #     var: hostvars['<hostname>']['cool_fact']
+    #   tags:
+    #     - test3
+    #     - test4
+
+    # - name: print cool_fact
+    #   ansible.builtin.debug:
+    #     var: cool_fact

@@ -1,0 +1,267 @@
+---
+- name: Set up just the basics within AAP.
+  hosts: localhost
+  gather_facts: false
+  vars:
+    my_host: ""
+    my_token: ""
+    my_username: ""
+    my_password: ""
+    my_validate_certs: false
+    my_org: "Default"
+    # Git URL for this repo (Controller + EDA projects sync from here).
+    # Override if you fork, e.g. -e my_scm_url=https://github.com/<you>/aap-testing.git
+    my_scm_url: "https://github.com/n8rade-rh/aap-testing.git"
+
+  # Apply the variables set across all ansible.controller modules automatically
+  module_defaults:
+    group/ansible.controller.controller:
+      controller_host: "{{ my_host }}"
+      controller_username: "{{ my_username }}"
+      controller_password: "{{ my_password }}"
+      aap_token: "{{ my_token }}"
+      validate_certs: "{{ my_validate_certs }}"
+
+    group/ansible.hub.hub:
+      ah_host: "{{ my_host }}"
+      ah_username: "{{ my_username }}"
+      ah_password: "{{ my_password }}"
+      ah_token: "{{ my_token }}"
+      validate_certs: "{{ my_validate_certs }}"
+
+    group/ansible.eda.eda:
+      controller_host: "{{ my_host }}"
+      controller_username: "{{ my_username }}"
+      controller_password: "{{ my_password }}"
+      controller_token: "{{ my_token }}"
+      validate_certs: "{{ my_validate_certs }}"
+
+    group/ansible.platform.gateway:
+      aap_hostname: "{{ my_host }}"
+      aap_username: "{{ my_username }}"
+      aap_password: "{{ my_password }}"
+      aap_token: "{{ my_token }}"
+      aap_validate_certs: "{{ my_validate_certs }}"
+  tasks:
+
+    - name: Ensure required connection variables are set
+      ansible.builtin.assert:
+        that:
+          - my_host | length > 0
+          - (my_token | length > 0) or (my_username | length > 0 and my_password | length > 0)
+        fail_msg: >-
+          Set my_host and either my_token or both my_username and my_password.
+          See README.md for a full example command.
+
+    # Only want to prompt for registry.redhat.io creds because they're real.
+    # Ideally username/password used for AAP won't be used for any real production systems, just labs.
+    - name: Prompt for registry.redhat.io username
+      ansible.builtin.pause:
+        prompt: "Username for registry.redhat.io"
+        echo: false
+      register: username_prompt
+      when: rhregistry_username is not defined or (rhregistry_username | default('') | length == 0)
+      no_log: true
+
+    - name: Prompt for registry.redhat.io password
+      ansible.builtin.pause:
+        prompt: "Password for registry.redhat.io"
+        echo: false
+      register: password_prompt
+      when: rhregistry_password is not defined or (rhregistry_password | default('') | length == 0)
+      no_log: true
+
+    - name: Set username for registry.redhat.io from prompt
+      ansible.builtin.set_fact:
+        rhregistry_username: "{{ username_prompt.user_input }}"
+      when: username_prompt is not skipped
+      no_log: true
+
+    - name: Set password for registry.redhat.io from prompt
+      ansible.builtin.set_fact:
+        rhregistry_password: "{{ password_prompt.user_input }}"
+      when: password_prompt is not skipped
+      no_log: true
+
+    - name: Controller - Create and sync the project (can take a little bit)
+      ansible.controller.project:
+        name: "Testing Repo"
+        description: "A repo with playbooks for testing AAP out"
+        scm_type: git
+        scm_url: "{{ my_scm_url }}"
+        scm_clean: true
+        organization: "{{ my_org }}"
+        update_project: true
+        wait: true
+
+    - name: Controller - Create the static inventory
+      ansible.controller.inventory:
+        name: "Testing Inventory"
+        organization: "{{ my_org }}"
+
+    - name: Controller - Create the localhost host in the new inventory.
+      ansible.controller.host:
+        name: "localhost"
+        inventory: "Testing Inventory"
+        variables:
+          ansible_connection: local
+          ansible_python_interpreter: !unsafe '{{ ansible_playbook_python }}'
+
+    - name: Controller - Now create a group for the inventory
+      ansible.controller.group:
+        name: "local"
+        inventory: "Testing Inventory"
+        hosts:
+          - "localhost"
+
+    - name: Controller - Create a test job template
+      ansible.controller.job_template:
+        name: "Test Template"
+        playbook: "test-playbook.yml"
+        project: "Testing Repo"
+        organization: "{{ my_org }}"
+        inventory: "Testing Inventory"
+        job_type: "run"
+
+    - name: Controller - Create a test workflow job template
+      ansible.controller.workflow_job_template:
+        name: "Test Workflow Template"
+        organization: "{{ my_org }}"
+        inventory: "Testing Inventory"
+        workflow_nodes:
+          - identifier: "First Node"
+            unified_job_template:
+              name: "Test Template"
+              type: job_template
+              organization:
+                name: "{{ my_org }}"
+            related:
+              always_nodes:
+                - identifier: "Always Run Node"
+              success_nodes:
+                - identifier: "Success Only Node"
+              failure_nodes:
+                - identifier: "Failure Only Node"
+          - identifier: "Always Run Node"
+            unified_job_template:
+              name: "Test Template"
+              type: job_template
+              organization:
+                name: "{{ my_org }}"
+            related:
+              success_nodes:
+                - identifier: "Success Only Node 2"
+          - identifier: "Success Only Node"
+            unified_job_template:
+              name: "Test Template"
+              type: job_template
+              organization:
+                name: "{{ my_org }}"
+          - identifier: "Failure Only Node"
+            unified_job_template:
+              name: "Test Template"
+              type: job_template
+              organization:
+                name: "{{ my_org }}"
+          - identifier: "Success Only Node 2"
+            unified_job_template:
+              name: "Test Template"
+              type: job_template
+              organization:
+                name: "{{ my_org }}"
+
+    - name: Hub - Setup a collection for community Remote
+      ansible.hub.collection_remote:
+        name: "community"
+        url: "https://galaxy.ansible.com/api/"
+        requirements:
+          - name: community.general
+            version: 14.1.0
+
+    - name: Hub - Sync the community Repository
+      ansible.hub.collection_repository_sync:
+        name: "community"
+        wait: false
+
+    - name: Hub - Create a Remote Registry
+      ansible.hub.ah_ee_registry:
+        name: "My registry.redhat.io"
+        url: "https://registry.redhat.io"
+        username: "{{ rhregistry_username }}"
+        password: "{{ rhregistry_password }}"
+      no_log: true
+
+    - name: Hub - Setup an EE
+      ansible.hub.ah_ee_repository:
+        name: "local-ee-minimal-rhel9"
+        upstream_name: "ansible-automation-platform-27/ee-minimal-rhel9"
+        include_tags:
+          - latest
+        registry: "My registry.redhat.io"
+
+    # Don't want to wait on this one since it'll probably take a bit even with only one tag.
+    - name: Hub - Sync the new EE
+      ansible.hub.ah_ee_repository_sync:
+        name: "local-ee-minimal-rhel9"
+        wait: false
+
+    # Need to create a token if only username/password were used
+    - name: Platform - Create and set an AAP token for the user if not defined.
+      block:
+        - name: Create AAP API token
+          ansible.platform.token:
+            description: For EDA
+            organization: "{{ my_org }}"
+            scope: write
+          register: generated_token
+          no_log: true
+
+        - name: Store generated AAP token
+          ansible.builtin.set_fact:
+            my_token: "{{ generated_token.token }}"
+          no_log: true
+      when:
+        - my_token | default('') | length == 0
+
+    - name: EDA - Set the Controller Token
+      ansible.eda.controller_token:
+        name: "Testing Token"
+        token: "{{ my_token }}"
+        description: "Token for EDA to run playbooks"
+      no_log: true
+
+    - name: EDA - Create and sync the project (can take a little bit)
+      ansible.eda.project:
+        name: "Testing Repo"
+        organization_name: "{{ my_org }}"
+        url: "{{ my_scm_url }}"
+        sync: true
+        wait: true
+
+    - name: EDA - Setup registry credentials
+      ansible.eda.credential:
+        name: "registry.redhat.io Creds"
+        organization_name: "{{ my_org }}"
+        credential_type_name: "Container Registry"
+        inputs:
+          host: "registry.redhat.io"
+          username: "{{ rhregistry_username }}"
+          password: "{{ rhregistry_password }}"
+      no_log: true
+
+    - name: EDA - Setup the Decision Environment
+      ansible.eda.decision_environment:
+        name: "Basic DE"
+        image_url: "registry.redhat.io/ansible-automation-platform-27/de-minimal-rhel9:latest"
+        organization_name: "{{ my_org }}"
+        credential: "registry.redhat.io Creds"
+        pull_policy: "missing"
+
+    - name: EDA - Create the Rulebook Activation
+      ansible.eda.rulebook_activation:
+        name: "Test Rulebook Activation"
+        organization_name: "{{ my_org }}"
+        restart_on_project_update: true
+        decision_environment_name: "Basic DE"
+        project_name: "Testing Repo"
+        rulebook_name: "rulebooks/test-rulebook.yml"

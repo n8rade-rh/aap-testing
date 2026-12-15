@@ -1,0 +1,28 @@
+---
+all:
+  hosts:
+  children:
+    group1:
+      hosts:
+        lab1.test.com:
+          _awx_description: test2
+    group2:
+      hosts:
+        lab2.test.com:
+    group3:
+      hosts:
+        lab1.test.com:
+    group4:
+      hosts:
+        lab3.test.com:
+    group5:
+      hosts:
+        lab4.test.com:
+    group6:
+      hosts:
+        l1.test.com:
+        l2.test.com:
+    group7:
+      hosts:
+        ll1.test.com:
+        ll2.test.com:

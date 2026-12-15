@@ -1,0 +1,10 @@
+---
+# This one is kinda weird but can be useful if you want to get inside of a running container (as launched by AAP) to inspect things.
+
+- hosts: local
+  gather_facts: false
+  tasks:
+
+   - name: Sleep for some time
+     ansible.builtin.pause:
+       minutes: 20
