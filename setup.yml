@@ -196,7 +196,7 @@
         name: "local-ee-minimal-rhel9"
         upstream_name: "ansible-automation-platform-27/ee-minimal-rhel9"
         include_tags:
-          - latest
+          - "2.20"
         registry: "My registry.redhat.io"
 
     # Don't want to wait on this one since it'll probably take a bit even with only one tag.
